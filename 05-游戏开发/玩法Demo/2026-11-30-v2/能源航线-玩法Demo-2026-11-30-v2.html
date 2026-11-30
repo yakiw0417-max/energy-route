@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>能源航线 · 玩法 Demo</title>
+<style>
+  :root{
+    --bg:#0b171c; --panel:#12252c; --panel2:#163039; --line:#26434d;
+    --text:#e9f1f3; --muted:#93aab1; --amber:#e8b04b; --amber2:#f3c976;
+    --good:#5fc98f; --bad:#e07a6a; --blue:#6fb6d8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;}
+  body{min-height:100vh;display:flex;justify-content:center;}
+  #app{width:100%;max-width:520px;padding:14px 14px 40px;}
+  .hud{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,var(--bg) 82%,rgba(11,23,28,0));padding-bottom:10px;margin-bottom:6px;}
+  .hud-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);letter-spacing:.5px;padding:4px 2px 8px;}
+  .hud-top b{color:var(--amber2);font-weight:600;font-size:13px;}
+  .dots{display:flex;gap:4px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--line)}
+  .dot.on{background:var(--amber)} .dot.done{background:var(--good)}
+  .indices{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+  .idx{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 6px;text-align:center;}
+  .idx span{display:block;font-size:10px;color:var(--muted);letter-spacing:.3px;white-space:nowrap;}
+  .idx b{display:block;font-size:19px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;}
+  .idx.energy{border-color:#3a5a4a} .idx.energy b{color:var(--good)}
+  .idx.econ b{color:var(--amber2)} .idx.env b{color:#8fd0a8} .idx.safety b{color:var(--blue)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 16px 18px;margin:12px 0;animation:rise .28s ease both;}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .tag{display:inline-block;font-size:11px;color:var(--amber2);border:1px solid #4a3a1e;background:#1d1a10;border-radius:999px;padding:3px 9px;margin-bottom:10px;letter-spacing:.5px;}
+  .tag.mock{color:#9fc7d8;border-color:#28414d;background:#0f1e25;}
+  .news{font-size:13.5px;line-height:1.75;color:#cfe0e5;}
+  .news p{margin:0}
+  .morning{font-size:14px;line-height:1.8}
+  .morning b{color:var(--amber2)}
+  .order{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:12px 0;}
+  .order div{background:var(--panel2);padding:11px 8px;text-align:center}
+  .order span{display:block;font-size:10.5px;color:var(--muted);margin-bottom:4px;white-space:nowrap}
+  .order b{font-size:16px;color:var(--text);font-weight:700}
+  .order .hi b{color:var(--amber2)}
+  .scene{font-size:11px;color:var(--amber);letter-spacing:1.5px;margin-bottom:9px;font-weight:600}
+  .speech{font-size:15.5px;line-height:1.85;margin:0 0 16px}
+  .options{display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;background:var(--panel2);
+    border:1px solid var(--line);color:var(--text);border-radius:13px;padding:13px 14px;font-size:14.5px;line-height:1.6;
+    cursor:pointer;transition:border-color .15s,background .15s,transform .1s;font-family:inherit}
+  .opt:hover{border-color:#3e6470;background:#193741}
+  .opt:active{transform:scale(.99)}
+  .opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:#0e1d23;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--amber2);font-weight:700;margin-top:1px}
+  .deltas{font-size:13px;color:var(--amber2);background:#1c1a11;border:1px solid #4a3a1e;border-radius:10px;padding:10px 12px;margin:4px 0 14px;line-height:1.6}
+  .settle h2{font-size:16px;margin:0 0 12px;letter-spacing:.5px}
+  .ledger{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:14px}
+  .ledger div{background:var(--panel2);padding:10px 6px;text-align:center}
+  .ledger span{display:block;font-size:10.5px;color:var(--muted);margin-bottom:4px}
+  .ledger b{font-size:17px;font-variant-numeric:tabular-nums}
+  .ledger .miss b{color:var(--bad)} .ledger .ok b{color:var(--good)}
+  .energy-change{font-size:22px;font-weight:700;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+  .energy-change.up{color:var(--good)} .energy-change.down{color:var(--bad)}
+  .reason{font-size:13.5px;line-height:1.7;color:#c6d8dd;margin:0 0 6px}
+  .extra{font-size:12.5px;color:var(--muted);margin:0 0 12px;line-height:1.6}
+  button.primary{width:100%;border:none;border-radius:13px;padding:14px;font-size:15.5px;font-weight:700;
+    background:var(--amber);color:#1a1305;cursor:pointer;font-family:inherit;letter-spacing:.5px}
+  button.primary:active{transform:scale(.995)}
+  button.ghost{width:100%;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:12px;padding:11px;font-size:13px;cursor:pointer;font-family:inherit;margin-top:10px}
+  .hero{text-align:center;padding:34px 8px 10px}
+  .hero .kicker{font-size:11px;letter-spacing:3px;color:var(--amber);margin-bottom:12px}
+  .hero h1{font-size:30px;margin:0 0 12px;letter-spacing:2px}
+  .hero p{font-size:14px;line-height:1.85;color:#c6d8dd;margin:0 auto 8px;max-width:400px}
+  .how{display:flex;flex-direction:column;gap:8px;margin:18px 0 22px;text-align:left}
+  .how div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.65}
+  .how b{color:var(--amber2)}
+  .progress{font-size:11.5px;color:var(--muted);letter-spacing:1px;margin:2px 2px 0}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:8px 4px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:500;font-size:11px}
+  td.miss{color:var(--bad)} td.ok{color:var(--good)}
+  .verdict{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .v{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .v span{font-size:11px;color:var(--muted)}
+  .v b{display:block;font-size:21px;margin:3px 0 1px}
+  .v em{font-style:normal;font-size:12px;color:var(--amber2)}
+  .v em.down{color:var(--bad)} .v em.flat{color:var(--muted)}
+  .chain{font-size:14px;line-height:1.85;color:#d6e5e9}
+  .chain b{color:var(--amber2)}
+  .foot{font-size:11.5px;color:#6d868e;line-height:1.7;margin-top:14px}
+  .foot a{color:var(--amber2);text-decoration:none;border-bottom:1px dotted #6b5527}
+  .replay{margin-top:8px}
+  @media (max-width:380px){
+    .idx span{font-size:9px}.idx b{font-size:17px}
+    .order b{font-size:14px}.hero h1{font-size:26px}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+  "use strict";
+
+  var NAMES = {energy:"能源安全", econ:"经济高效", env:"环境友好", safety:"设施安全"};
+  var app = document.getElementById("app");
+  var state;
+
+  function clamp(v){ return Math.max(0, Math.min(100, v)); }
+  function signed(n){ return (n>0?"+":"") + n; }
+
+  function newState(){
+    return {
+      round:0, q:0, spend:0,
+      energy:50, econ:50, env:50, safety:50,
+      ledger:[], key:[],
+      supply:20, cap:0, dock:false, contract:false,
+      late20:false, extra10:false, fill:false,
+      berths:0, mode3:"A",
+      supplyAdd:0, late5:false,
+      sold:40, system:false,
+      tank:40, receive:0, overflow:false, freed:false,
+      ontime7:40,
+      backup:false, suppliers:false, jv:false, warehouse:false, line:false,
+      stock:80, nextWeek:20, late8:0, distribute:"A", freight:0, cost8:0
+    };
+  }
+
+  /* ---------------- 数据：8 回合、24 题 ---------------- */
+
+  var rounds = [
+    {
+      era:"1933–1950 年代", title:"特许经营",
+      news:"1933 年，沙特与一家美国石油公司签了协议，允许对方找油、开采；1939 年才开始出口。从找到油到把油交给买家，中间还隔着开采和运输。",
+      morning:"X 国也刚签下开发协议。第一船买家已经付了定金，<b>40 吨，等一个交货日</b>。井里的油够不够稳、这一船从哪儿装、以后有没有人接着买——三件事都接上，这 40 吨才交得出去。",
+      order:{d:"40 吨", s:"0 吨", gap:"40 吨", due:"第一船交货日"},
+      questions:[
+        {scene:"油田", text:"工程师把那瓶油放在桌上，瓶底沉着沙：「这口井有油，可没测完。它能不能一直这么出，我不敢打包票。」设备商在门口等着，说今天不订，排产就往后压两个月。",
+         options:[
+          {label:"「先别订。等测完这口井，别把钱压在没底的井上。」", result:"花 2 点做一次完整测试。设备商走了。三天后数据回来：井是稳的，产量不高，这一批最多备 20 吨。", deltas:{econ:1,safety:1}, cost:2, apply:function(s){s.supply=20;}, tag:"先测井"},
+          {label:"「订。让设备商把调试也包进来，边测边装。」", result:"花 6 点。设备提前进场，井况还在测，机器先转起来，这一批能备 40 吨。", deltas:{econ:-2}, cost:6, apply:function(s){s.supply=40;}, tag:"先订设备"}
+         ]},
+        {scene:"港口", text:"港口调度打来电话：「周四三号泊位空着，租一天能装 40 吨。嫌贵的话，堤上那块空地也能起个小码头，这次只赶得上 20 吨，可以后就是你们自己的。」买家那边在等交货日。",
+         options:[
+          {label:"「租。先用现成的泊位，把这船货装出去。」", result:"花 2 点，这个窗口的装船上限 40 吨。", deltas:{econ:1}, cost:2, apply:function(s){s.cap=40;}, tag:"租码头"},
+          {label:"「建。这次少装点，往后有自己的码头。」", result:"花 6 点，这次上限 20 吨；码头建成后，第 3 回合起备用泊位能少付订位费。", deltas:{econ:-2,safety:1}, cost:6, apply:function(s){s.cap=20;s.dock=true;}, tag:"自建码头"}
+         ]},
+        {scene:"公司大楼", text:"两份合同摊在桌上。一位老买家说：「我按月收，价按行价往下压一点，但我要的是常年不断。」旁边的掮客敲着桌子：「这一船我出高价，装完就走，下回不一定来。」这一船油卖给谁？",
+         options:[
+          {label:"「签长约。价低点，但这条线要养住。」", result:"每交 10 吨收 3 点。长约续到第 3 回合，届时有欠交赔得少。", deltas:{econ:-1}, apply:function(s){s.contract=true;}, tag:"签长约"},
+          {label:"「卖给出价高的。这一船先落袋。」", result:"每交 10 吨收 4 点。第 3 回合的新单按普通条款赔付。", deltas:{econ:2}, apply:function(s){s.contract=false;}, tag:"卖现货"}
+         ]}
+      ],
+      settle:function(s){
+        var ontime = Math.min(s.supply, s.cap);
+        var short = 40 - ontime;
+        var income = Math.round(ontime/10) * (s.contract ? 3 : 4);
+        return {demand:40, ontime:ontime, late:0, short:short,
+          reason: ontime>=40 ? "40 吨按时装船，买家没白等。" : "只装出 "+ontime+" 吨，剩下的没赶上交货日。",
+          extra:"首批回款 "+income+" 点。"};
+      }
+    },
+    {
+      era:"1967–1973", title:"运输瓶颈与石油危机",
+      news:"1967 年，苏伊士运河因战争关闭，到 1975 年才重新通航。1973 年，部分阿拉伯产油国减产，并停止向美国等特定国家卖油。对买家来说，路变远了，油也更难买了。",
+      morning:"我们的一船原油被堵在海上，绕路了。<b>周五前加油站要 40 吨，仓库里只有 20 吨。</b>公交队明早要出车，票已经卖了。这 20 吨的缺口，得靠晚到的原油、本地的料和一笔高价补货来填。",
+      order:{d:"40 吨", s:"20 吨", gap:"20 吨", due:"本周五"},
+      questions:[
+        {scene:"港口", text:"船东的电话里全是海风：「运河关了，我得绕好望角。周五肯定到不了，油钱还得加。」他停了一下，「你留不留这船？我这边还等着接别人的货。」",
+         options:[
+          {label:"「留。晚到也留，绕路的油钱我认。」", result:"花 6 点。25 吨原油周五后到，最多炼 20 吨柴油补交。绕行多烧船用燃料。", deltas:{econ:-2,env:-1}, cost:6, apply:function(s){s.late20=true;}, tag:"留船"},
+          {label:"「算了，取消吧。」", result:"花 1 点，这船不来。", deltas:{econ:1}, cost:1, apply:function(s){s.late20=false;}, tag:"取消"}
+         ]},
+        {scene:"工厂", text:"厂长搓着手站在炉子边：「进口油周五到不了。本地这批料，我能多压出十吨，就是炉子得烧旺点，费油。」他朝停机坪努努嘴，「要不今天停一停，我正好把设备查一遍。」",
+         options:[
+          {label:"「开。多十吨是十吨。」", result:"花 3 点，临时开炉，周五前多 10 吨柴油，多用燃料。", deltas:{econ:-1,env:-1}, cost:3, apply:function(s){s.extra10=true;}, tag:"临时开机"},
+          {label:"「停。趁这空当把设备查了。」", result:"花 1 点，记一次预防性检修，周五前仍发 20 吨。", deltas:{safety:2}, cost:1, apply:function(s){s.extra10=false;}, tag:"停机检修"}
+         ]},
+        {scene:"加油站", text:"加油站经理冲着电话喊：「明早公交要出车，票都卖出去了！我这儿就这么多，还差一截。隔壁那家能赶在周五前把差的送来，就是贵。」他顿了顿，「你买不买？」",
+         options:[
+          {label:"「买。周五必须 40 吨。」", result:"按每 10 吨 4 点把缺口补齐，周五足额 40 吨。", deltas:{econ:-2}, cost:function(s){ return Math.round((40-(20+(s.extra10?10:0)))/10)*4; }, apply:function(s){s.fill=true;}, tag:"高价补货"},
+          {label:"「先发手上的，最急的先走。」", result:"周五先发已有的吨数；余下等晚到原油补交，或继续挂欠单。", deltas:{econ:1}, apply:function(s){s.fill=false;}, tag:"先发急单"}
+         ]}
+      ],
+      settle:function(s){
+        var ontime = 20 + (s.extra10?10:0);
+        if(s.fill){ ontime = 40; }
+        var late = s.late20 ? Math.min(40-ontime, 20) : 0;
+        var short = 40 - ontime - late;
+        var reason = short>0 ? "周五只按时交出 "+ontime+" 吨，还有 "+short+" 吨没到。"
+                   : late>0 ? "周五按时交出 "+ontime+" 吨，另外 "+late+" 吨晚到补上。"
+                   : "40 吨在周五前全部交齐。";
+        return {demand:40, ontime:ontime, late:late, short:short, reason:reason,
+          extra: s.fill ? "高价补货把缺口填上了。" : "省下了采购费，但周五的油不齐。"};
+      }
+    },
+    {
+      era:"1979–1988", title:"油价波动与航运风险",
+      news:"1979 年，伊朗发生革命。次年两伊战争爆发，此后连运油的商船也受到波及。1987 年，美国开始为部分科威特油轮护航。船即使能走，安全、保险和交货时间也都成了问题。",
+      morning:"上一轮是路走不通，这一轮是路还能走，但风险和价钱都变了。<b>海外买家这周要 40 吨，你手上一个舱位都还没订。</b>今天要定这条船订不订、备用泊位留不留，最后给买家一个准数。",
+      order:{d:"40 吨", s:"0 舱位", gap:"40 吨", due:"本周"},
+      questions:[
+        {scene:"港口", text:"船长在码头边打来电话，背景是卸货的吊机声：「安全检查过了，可保费翻了一倍。中午前给我句话，不然我这船接别人的货去了。」买家这周要 40 吨。",
+         options:[
+          {label:"「订。按新保费，20 吨舱位留下。」", result:"花 5 点，确认 20 吨舱位，记一次海上运输风险。", deltas:{econ:-2,safety:-2}, cost:5, apply:function(s){s.berths+=20;}, tag:"订舱"},
+          {label:"「这趟不订了。」", result:"省下保费，这船 20 吨舱位没订。", deltas:{safety:1}, apply:function(s){}, tag:"不订"}
+         ]},
+        {scene:"港口", text:"另一处码头的人压低了声音：「我这儿还能匀出十个吨位，只留到今晚十二点。要不要？」",
+         options:[
+          {label:"「留。」", result:"花 4 点（第 1 回合自建了码头则只花 1 点），多 10 吨已订舱位。", deltas:{econ:-1}, cost:function(s){return s.dock?1:4;}, apply:function(s){s.berths+=10;}, tag:"留备用泊位"},
+          {label:"「不留了。」", result:"现金和已订舱位都不变。", deltas:{econ:1}, apply:function(s){}, tag:"不留"}
+         ]},
+        {scene:"公司大楼", text:"买家把合同推回来：「40 吨，原定这周到。你订了多少我不管，我就问能不能按时到。晚的可以排下一班，但得改约。」你看了眼舱位单。",
+         options:[
+          {label:"「能到多少先到多少，剩下的排下一班。」", result:"已订舱位内的货先发，每改约 10 吨花 1 点。", deltas:{econ:-1}, cost:function(s){ return Math.max(0, Math.round((40-s.berths)/10)); }, apply:function(s){s.mode3="A";}, tag:"改约"},
+          {label:"「再加十吨舱位，按原合同交。」", result:"加订花 2 点。仍装不下的部分记欠交，按合同赔付。", deltas:{econ:-2}, cost:2, apply:function(s){s.berths+=10;s.mode3="B";}, tag:"加订"}
+         ]}
+      ],
+      settle:function(s){
+        var ontime, late=0, short=0;
+        if(s.mode3==="A"){ ontime = Math.min(s.berths,40); late = 40-ontime; }
+        else { ontime = Math.min(s.berths,40); short = 40-ontime; }
+        var reason = ontime>=40 ? "40 吨按原合同交齐。"
+                   : short>0 ? "原定这周只按时发出 "+ontime+" 吨，欠交 "+short+" 吨要赔。"
+                   : "这周按时发出 "+ontime+" 吨，另外 "+late+" 吨改约到下一班。";
+        return {demand:40, ontime:ontime, late:late, short:short, reason:reason,
+          extra: s.contract && short>0 ? "长约条款让赔款少了一档。" : ""};
+      }
+    },
+    {
+      era:"1990–2008", title:"全球化与一体化",
+      news:"1990 年伊拉克入侵科威特后，联合国安理会限制了相关贸易。1995 年，世界贸易组织成立。1999 年，二十国集团（G20）成立，让各经济体的财长和央行行长有了固定的协调场合。",
+      morning:"一笔受限制的订单被停掉了。<b>国内要 20 吨，自家车队只送得到 10 吨。</b>好在名单上还有一个核查过的备选供货商，应急罐里也还剩一点。这次能不能不断供，就看你怎么补这 10 吨、以及要不要为以后多留几条路。",
+      order:{d:"20 吨", s:"10 吨", gap:"10 吨", due:"本周"},
+      questions:[
+        {scene:"港口", text:"港口调度把一张传真拍在桌上：「那船燃料被卡住了，人家不敢发。国内要 20 吨，咱们自己的车只能送 10 吨。」他指了指名单，「这家备选供货商核查过，能补 10 吨；自家应急罐里还能匀 5 吨。你从哪儿补？」",
+         options:[
+          {label:"「向备选那家买 10 吨，按时交齐。」", result:"花 5 点。这家关系保留，第 8 回合买油每 10 吨省 1 点。", deltas:{econ:-2}, cost:5, apply:function(s){s.supplyAdd=10;s.backup=true;}, tag:"启用备用供货商"},
+          {label:"「先动自家应急罐，能省则省。」", result:"花 1 点。加上基础配送，按时交 15 吨，余 5 吨迟到。", deltas:{econ:1}, cost:1, apply:function(s){s.supplyAdd=5;s.late5=true;}, tag:"动应急罐"}
+         ]},
+        {scene:"公司大楼", text:"海外买家那边来了个本地经销商，名片往桌上一放：「这一单我今天就能帮你出了，抽成照规矩。你们要是想自己建团队，也行——先等批文，慢慢来。」第一单就在眼前。",
+         options:[
+          {label:"「先让本地人把这单出了。」", result:"这笔交易净收入 +3 点。", deltas:{econ:2}, apply:function(s){s.jv=false;}, tag:"本地经销"},
+          {label:"「建团队。这单慢一点，往后自己卖。」", result:"先花 3 点，回合末获批。第 8 回合出口每 10 吨多回 2 点。", deltas:{econ:-1}, cost:3, apply:function(s){s.jv=true;}, tag:"自建渠道"}
+         ]},
+        {scene:"公司大楼", text:"财务摊开两张单子：「在海外建个油库，现在就得掏钱，往后是自己的。要是不建，有单就租一次，租金按趟算。」她抬眼看你，「你签哪张？」",
+         options:[
+          {label:"「建。以后出口不用看别人脸色。」", result:"花 6 点，回合末建成。第 8 回合出口免租库费。", deltas:{econ:-2}, cost:6, apply:function(s){s.warehouse=true;}, tag:"建海外油库"},
+          {label:"「先租。有单再说。」", result:"今天不花钱。第 8 回合按出口量付租。", deltas:{econ:1}, apply:function(s){s.warehouse=false;}, tag:"租库"}
+         ]}
+      ],
+      settle:function(s){
+        var ontime = 10 + s.supplyAdd;
+        var late = s.late5 ? 5 : 0;
+        var short = 20 - ontime - late;
+        return {demand:20, ontime:ontime, late:late, short:short,
+          reason: ontime>=20 ? "国内 20 吨按时交齐，停单没有变成断供。" : "国内只按时送到 "+ontime+" 吨，还有 "+late+" 吨在路上。",
+          extra: s.backup ? "备用供货商这条路留住了。" : "省了钱，但只剩自家一条路。"};
+      }
+    },
+    {
+      era:"2009–2016", title:"规则成型",
+      news:"2009 年，G20 匹兹堡峰会把能源安全摆上议程：各方承诺逐步减少低效的化石燃料补贴，同时给最需要帮助的人定向支持。2016 年底，一批产油国另行商定从次年起调整产量。",
+      morning:"G20 讨论的是怎样少浪费，又让有困难的人仍买得起。X 国政府也公布了自己的调整方案，补贴要减。<b>这个季度，国内有 40 吨的加油需求。</b>价牌怎么换，直接决定这 40 吨里有多少人还加得起。",
+      order:{d:"40 吨", s:"40 吨需求", gap:"看价牌", due:"本季度"},
+      questions:[
+        {scene:"加油站", text:"离政府查账还剩两天。一家门店把销量报来了，另一家还在翻发黄的纸账。会计问：「是请两个人把这次核完，还是干脆给所有站点装一套共用记录？核完便宜，装系统贵，但往后不用每次都翻纸。」",
+         options:[
+          {label:"「先核完这次。」", result:"花 1 点，本期按时报上去。", deltas:{econ:1}, cost:1, apply:function(s){}, tag:"核账"},
+          {label:"「装。一次弄利索。」", result:"花 4 点，本期按时报上去。第 8 回合临时调货免 4 点调度费。", deltas:{econ:-1}, cost:4, apply:function(s){s.system=true;}, tag:"装系统"}
+         ]},
+        {scene:"加油站", text:"站长把新价牌往柜台上一搁：「补贴少了，价得往上走。一次涨到位，油水足；可分几次涨，那几支常来的小车队还加得起。」他朝门外努努嘴，「那几辆车，你认得。」",
+         options:[
+          {label:"「分几次涨，公司先扛一部分。」", result:"净回款 +4 点，国内 40 吨都卖得动。", deltas:{econ:-1}, apply:function(s){s.sold=40;}, tag:"分步调价"},
+          {label:"「一次涨到位。」", result:"净回款 +9 点，但只有 30 吨卖得动。", deltas:{econ:2}, apply:function(s){s.sold=30;}, tag:"一次涨到位"}
+         ]},
+        {scene:"港口", text:"采购员拿着两份意向书进来：「两家都愿意长期给咱们供货，就是进门要办手续、下首单，得先垫钱。」他把笔递过来，「现在接，还是把钱攥手里？」",
+         options:[
+          {label:"「接。多两条路，总比一条强。」", result:"花 3 点，首单本期结清，建立两家续签渠道。第 8 回合买油每 10 吨再省 2 点，缺口也才补得满。", deltas:{econ:-1}, cost:3, apply:function(s){s.suppliers=true;}, tag:"接两家渠道"},
+          {label:"「先不接，钱留着。」", result:"现在不花钱。第 8 回合按届时报价买油。", deltas:{econ:1}, apply:function(s){s.suppliers=false;}, tag:"留现金"}
+         ]}
+      ],
+      settle:function(s){
+        var short = 40 - s.sold;
+        return {demand:40, ontime:s.sold, late:0, short:short,
+          reason: short>0 ? "有 "+short+" 吨因为价太高没人加得起——买不起，也是没送到。" : "40 吨都卖出去了，常来的小车队仍加得起。",
+          extra: s.sold===40 ? "净回款 4 点。" : "净回款 9 点。"};
+      }
+    },
+    {
+      era:"2020", title:"疫情与市场崩溃",
+      news:"2020 年，疫情让出行减少，油卖不动。4 月 10 日，G20 能源部长开紧急会议，协调应对并成立临时小组跟踪各方措施。4 月 12 日，参与合作的产油国确认减产安排。4 月 20 日，美国一份快到交货日的原油期货合约价格跌到零以下。",
+      morning:"G20 帮各国一起看市场、跟踪应对。我们这边却是另一番景象：油卖不动，罐快装满了。<b>罐里已有 40 吨，安全上限 60 吨；港外还有 20 吨原油等着卸。</b>这 20 吨要是没地方放，就得花钱转存。",
+      order:{d:"20 吨", s:"罐里 40 / 60 吨", gap:"空间紧", due:"今天"},
+      questions:[
+        {scene:"油田", text:"库管拍着油位表，表针快顶到红区：「已经四十吨了，安全线六十。油田那边车还要来。」他扒着罐口往下看，「今天少采点？还是照计划灌？」",
+         options:[
+          {label:"「少采。趁空把设备查了。」", result:"花 1 点，新增入罐 10 吨，共 50 吨，记一次检修。", deltas:{econ:-1,safety:2}, cost:1, apply:function(s){s.tank=50;}, tag:"少采检修"},
+          {label:"「照计划来。」", result:"不花钱，新增入罐 20 吨，共 60 吨。", deltas:{econ:1}, apply:function(s){s.tank=60;}, tag:"照采"}
+         ]},
+        {scene:"港口", text:"港外一艘船在烧油等着。船东在对讲机里说：「二十吨原油，今天不卸我就得走。你们厂里放不下，就拆两趟，或者租个罐全接。」库管在旁边小声报数：「厂里还能塞一点。」",
+         options:[
+          {label:"「租二十吨空罐，一次全接。」", result:"花 5 点，安全容量到 80 吨，本批接 20 吨。", deltas:{econ:-2,safety:2}, cost:5, apply:function(s){s.receive=20;}, tag:"租罐全接"},
+          {label:"「先卸十吨，剩下的回头再说。」", result:"花 2 点，本批接 10 吨，另 10 吨延后。", deltas:{econ:1}, cost:2, apply:function(s){s.receive=10;}, tag:"分批到货"}
+         ]},
+        {scene:"公司大楼", text:"一位买家凑过来，压低声音：「卸船前我先提十吨走，我出 4 点。」原买家在电话那头说：「我晚几天提，价钱好说，8 点。」船已经靠上来了。",
+         options:[
+          {label:"「先让这位提走，腾地方。」", result:"收 4 点，空出 10 吨库位。", deltas:{econ:-1,safety:2}, apply:function(s){s.freed=true;}, tag:"先卖腾库"},
+          {label:"「留给原买家。」", result:"晚些卖 10 吨、收 8 点。船先到，放不下就花 6 点转存，记一次应急转库。", deltas:function(s){ return s.overflow ? {econ:-2,safety:-3} : {econ:2}; }, cost:function(s){ return s.overflow?6:0; }, apply:function(s){ if(s.tank===60 && s.receive===10 && !s.freed){ s.overflow=true; } }, tag:"等原买家"}
+         ]}
+      ],
+      settle:function(s){
+        var ontime = s.overflow ? 10 : 20;
+        var late = s.overflow ? 10 : 0;
+        return {demand:20, ontime:ontime, late:late, short:0,
+          reason: s.overflow ? "罐放不下，10 吨转存到外部油罐，这一批只按时交到 10 吨。" : "20 吨安全进罐、按时交出去。",
+          extra: s.overflow ? "应急转库花了 6 点。" : "库位够用，没有额外转存。"};
+      }
+    },
+    {
+      era:"2022–2025", title:"转型与可及",
+      news:"2023 年，G20 新德里峰会强调，能源要从不同地方、不同供货方、走不同路线持续送到，也提出帮助发展中国家更容易借到钱发展清洁能源。同年，联合国气候会议呼吁各国节能、减排。",
+      morning:"少依赖一个来源，也可以从少耗一点能做起。X 国给节能工程贴利息。<b>可站里这个月要 40 吨，施工又要停机器。</b>先定扩产还是节能，再定施工时怎么交货，最后处理油田刚发现的漏气。",
+      order:{d:"40 吨", s:"—", gap:"看施工", due:"这个月"},
+      questions:[
+        {scene:"公司大楼", text:"财务把两份工程单推过来：「旧设备改完能省一大截能耗，X 国验收后补一部分利息。新线投产，下一轮能多备一批柴油，就是老工艺，越产越费。」她敲了敲桌面，「预算只够一个。」",
+         options:[
+          {label:"「改旧的。省下来的才是真省的。」", result:"先花 10 点，回合末验收返 3 点。旧设备投用后更节能。", deltas:{econ:-1,env:4}, cost:7, apply:function(s){}, tag:"改造旧设备"},
+          {label:"「上新线。下一轮多十吨。」", result:"花 9 点，回合末完工。第 8 回合期初多 10 吨。新线沿用旧工艺。", deltas:{econ:-1,env:-3}, cost:9, apply:function(s){s.line=true;}, tag:"建新线"}
+         ]},
+        {scene:"工厂", text:"施工队长把安全帽往桌上一放：「停一天机器，站里就少一天的量。分几次施工，备货费省点，可这一期只能按时给 35 吨。要 40 吨都到，得先把货备齐。」站里这个月要 40 吨。",
+         options:[
+          {label:"「分几次来，先保工期。」", result:"花 2 点，国内按时收到 35 吨。", deltas:{econ:1}, cost:2, apply:function(s){s.ontime7=35;}, tag:"分散施工"},
+          {label:"「先备齐货，再一次停。」", result:"花 5 点，国内按时收到 40 吨。", deltas:{econ:-1}, cost:5, apply:function(s){s.ontime7=40;}, tag:"备齐再停"}
+         ]},
+        {scene:"油田", text:"巡检员从油田打来电话，风声很大：「漏点压住了，检测在安全范围。维修队今天能来。要是等到计划停机一起修，这几天我天天盯着它。」他顿了顿，「你说什么时候修？」",
+         options:[
+          {label:"「今天就修，别拖。」", result:"花 4 点，当天完成修复，漏气提前停止。", deltas:{econ:-1,env:3,safety:2}, cost:4, apply:function(s){}, tag:"今天修"},
+          {label:"「等停机一起修。」", result:"花 1 点，回合末修完，记一次需要持续监测的漏点。", deltas:{econ:1,safety:-1,env:1}, cost:1, apply:function(s){}, tag:"等停机"}
+         ]}
+      ],
+      settle:function(s){
+        var short = 40 - s.ontime7;
+        return {demand:40, ontime:s.ontime7, late:0, short:short,
+          reason: short>0 ? "站里只按时收到 "+s.ontime7+" 吨，少了 "+short+" 吨。" : "站里 40 吨按时收齐。",
+          extra: s.line ? "新线要到下一回合才见产量。" : "改造验收完成，用能降下来了。"};
+      }
+    },
+    {
+      era:"2026", title:"能源供应韧性",
+      news:"2026 年，美国发布的 G20 财金会议主席声明把霍尔木兹海峡安全、稳定通航与经济增长联系起来。能源部长会主席声明也提出让货源更多、提前做好应急准备。国际能源署 11 月报告显示，10 月海湾原油出口恢复到战前约八成。",
+      morning:"好几国都依赖同一条航道。G20 把安全通航、备用货源和应急准备放到同一张桌上。对我们来说，<b>本周国内要 60 吨、海外要 40 吨，仓里只有一点存货。</b>一船原油到港也救不了本周的柴油。",
+      order:function(s){
+        var stock = 80 + (s.line?10:0);
+        return {d:"100 吨", s:stock+" 吨", gap:(100-stock)+" 吨", due:"本周"};
+      },
+      init:function(s){ s.stock = 80 + (s.line?10:0); },
+      questions:[
+        {scene:"工厂", text:"调度员把两张表分开摆在桌上：「本周能发的就这么多。新到的原油最快下周才炼得出。下周还压着 20 吨国内新单。」他抬头，「要不要改排，下周多炼十吨？」",
+         options:[
+          {label:"「按原计划，20 吨。」", result:"本周库存不变，下周可调度 20 吨。", deltas:{econ:1}, apply:function(s){s.nextWeek=20;}, tag:"按原计划"},
+          {label:"「改。下周多十吨。」", result:"花 3 点，本周库存不变，下周可调度 30 吨。", deltas:{econ:-1}, cost:3, apply:function(s){s.nextWeek=30;}, tag:"改排生产"}
+         ]},
+        {scene:"港口", text:"国内要 60，海外要 40。采购员把报价单推过来：「另一家能赶在截止前送来差的这一截，价不便宜。」他指了指表，「现在定还来得及，再晚车就排不上了。」",
+         options:[
+          {label:"「买。先把缺口补上。」", result:"付报价所示金额，到库后本周可发量最多到 100 吨。", deltas:function(s){ var g=s.freight; return {econ: g<=10?-1 : g<=15?-2 : -3}; }, cost:function(s){return s.cost8;}, apply:function(s){
+            var gap = 100 - s.stock;
+            var bought = s.suppliers ? gap : Math.min(gap,10);
+            s.stock += bought;
+            s.late8 = gap - bought;
+            var price = 8 - (s.backup?1:0) - (s.suppliers?2:0);
+            var goods = Math.round(bought/10)*price;
+            s.freight = goods;
+            s.cost8 = goods + (s.system?0:4);
+          }, tag:"买现货"},
+          {label:"「不买，先看手上的。」", result:"现金不变，本周仍缺这一截。", deltas:{econ:1}, apply:function(s){s.late8=0;}, tag:"不买"}
+         ]},
+        {scene:"加油站", text:"发货时间到了。调度员拿着国内和海外两张单子，等你作最后一个决定。",
+         options:function(s){
+          if(s.stock>=100){
+            return [
+              {label:"「留十吨。」", result:"国内 60、海外 40 都按时发出；花 3 点，下周可调度量多 10 吨。", deltas:{econ:-1}, cost:3, apply:function(s){s.nextWeek+=10;}, tag:"留下周备用"},
+              {label:"「不留，下周用厂里的。」", result:"国内 60、海外 40 都按时发出；下周沿用工厂计划。", deltas:{econ:1}, apply:function(s){}, tag:"不留备用"}
+            ];
+          }
+          return [
+            {label:"「国内先。」", result:"国内发足 60 吨，海外收余；出口欠交按合同赔。", deltas:{econ:-1}, apply:function(s){s.distribute="A";}, tag:"国内优先"},
+            {label:"「海外先。」", result:"海外发足 40 吨，国内收余；欠下的国内单进入下周补交。", deltas:{econ:2}, apply:function(s){s.distribute="B";}, tag:"出口优先"}
+          ];
+         }}
+      ],
+      settle:function(s){
+        var ontime = Math.min(s.stock,100);
+        var late = s.late8 || 0;
+        var short = Math.max(0, 100 - ontime - late);
+        var domestic, exportTons;
+        if(ontime>=100){ domestic=60; exportTons=40; }
+        else if(s.distribute==="A"){ domestic=Math.min(60,ontime); exportTons=Math.max(0,ontime-60); }
+        else { exportTons=Math.min(40,ontime); domestic=Math.max(0,ontime-40); }
+        var penalty = exportTons<40 ? Math.round((40-exportTons)/10)*2 : 0;
+        var revenue = Math.round(domestic/10*2 + exportTons/10*3 + (s.jv?exportTons/10*2:0) - (s.warehouse?0:exportTons/10*2) - penalty);
+        var reason = short>0
+          ? (domestic<60 ? "国内有人没按期拿到油。" : "海外少装了 "+short+" 吨。")
+          : (ontime>=100 ? "两边都按时发足，这一关扛住了。" : "本周按时发出 "+ontime+" 吨，差的那一截晚到。");
+        return {demand:100, ontime:ontime, late:late, short:short, domestic:domestic, exportTons:exportTons,
+          reason:reason, extra:"国内按时 "+domestic+" 吨，海外按时 "+exportTons+" 吨"+(penalty?"，出口欠交赔 "+penalty+" 点":"")+"。出口回款 "+revenue+" 点。"};
+      }
+    }
+  ];
+
+  /* ---------------- 结算与渲染 ---------------- */
+
+  function energyDelta(ontime, demand, isFinal){
+    var r = ontime / demand;
+    if(r >= 1) return isFinal ? 6 : 5;
+    if(r >= 0.9) return -2;
+    if(r >= 0.7) return -4;
+    return -6;
+  }
+
+  function applyOption(opt){
+    if(opt.apply) opt.apply(state);
+    var d = typeof opt.deltas === "function" ? opt.deltas(state) : (opt.deltas || {});
+    var parts = [];
+    for(var k in d){
+      if(!d.hasOwnProperty(k)) continue;
+      state[k] = clamp(state[k] + d[k]);
+      parts.push(NAMES[k] + " " + signed(d[k]));
+    }
+    var c = typeof opt.cost === "function" ? opt.cost(state) : (opt.cost || 0);
+    state.spend += c;
+    state.key.push({round:state.round+1, tag:opt.tag || ""});
+    return parts;
+  }
+
+  function hud(){
+    var r = rounds[state.round];
+    var dots = "";
+    for(var i=0;i<8;i++){
+      dots += '<span class="dot '+(i<state.round?'done':i===state.round?'on':'')+'"></span>';
+    }
+    return ''+
+      '<div class="hud">'+
+        '<div class="hud-top">'+
+          '<span>第 '+(state.round+1)+' / 8 回合 · '+r.era+'</span>'+
+          '<span class="dots">'+dots+'</span>'+
+        '</div>'+
+        '<div class="indices">'+
+          '<div class="idx energy"><span>能源安全</span><b>'+state.energy+'</b></div>'+
+          '<div class="idx econ"><span>经济高效</span><b>'+state.econ+'</b></div>'+
+          '<div class="idx env"><span>环境友好</span><b>'+state.env+'</b></div>'+
+          '<div class="idx safety"><span>设施安全</span><b>'+state.safety+'</b></div>'+
+        '</div>'+
+      '</div>';
+  }
+
+  function shell(content){ app.innerHTML = hud() + content; }
+
+  function bind(selector, fn){
+    var el = document.querySelector(selector);
+    if(el) el.addEventListener("click", fn);
+  }
+
+  function start(){
+    state = newState();
+    renderIntro();
+  }
+
+  function renderIntro(){
+    shell(''+
+      '<div class="hero">'+
+        '<div class="kicker">能 源 航 线</div>'+
+        '<h1>八回合经营 Demo</h1>'+
+        '<p>你是一家虚构能源公司的负责人。八回合里，只做一件事：让等着油的人按时拿到油。</p>'+
+      '</div>'+
+      '<div class="how">'+
+        '<div><b>每回合只看三个数：</b>这一期要交多少、你手上多少、最后按时到了多少。</div>'+
+        '<div><b>三道现场题：</b>每题两个选项，都是当场会说出口的话。选完先看后果，再看指数。</div>'+
+        '<div><b>四项指数是结果：</b>不用提前算。能源安全由交付账决定，其余三项记的是代价。</div>'+
+      '</div>'+
+      '<button class="primary" id="begin">开始经营</button>'+
+      '<p class="foot">这是玩法验证 Demo，数值与人物为模拟；史实依据见《能源航线》内容稿。</p>'+
+      '<p class="foot">Demo 测试：<a href="#" id="fastA">看「保交付」路线结局</a> · <a href="#" id="fastB">看「省钱」路线结局</a></p>'
+    );
+    bind("#begin", function(){ renderRoundIntro(); });
+    bind("#fastA", function(ev){ ev.preventDefault(); simulateAndEnd(0); });
+    bind("#fastB", function(ev){ ev.preventDefault(); simulateAndEnd(1); });
+  }
+
+  function simulateAndEnd(choice){
+    state = newState();
+    for(var i=0;i<rounds.length;i++){
+      var r = rounds[i];
+      state.round = i;
+      if(r.init) r.init(state);
+      state.spend = 0;
+      for(var qi=0; qi<3; qi++){
+        var q = r.questions[qi];
+        var opts = typeof q.options === "function" ? q.options(state) : q.options;
+        applyOption(opts[choice]);
+      }
+      var out = r.settle(state);
+      var e = energyDelta(out.ontime, out.demand, i === 7);
+      state.energy = clamp(state.energy + e);
+      state.ledger.push({
+        round: i+1, demand: out.demand, ontime: out.ontime,
+        late: out.late, short: out.short,
+        domestic: out.domestic, exportTons: out.exportTons,
+        reason: out.reason
+      });
+    }
+    state.round = 7;
+    renderEnding();
+  }
+
+  function renderRoundIntro(){
+    var r = rounds[state.round];
+    if(r.init) r.init(state);
+    state.q = 0;
+    state.spend = 0;
+    var o = typeof r.order === "function" ? r.order(state) : r.order;
+    shell(''+
+      '<div class="card news"><span class="tag">时代新闻 · 史实</span><p>'+r.news+'</p></div>'+
+      '<div class="card morning"><span class="tag mock">公司晨报 · 模拟</span><p>'+r.morning+'</p></div>'+
+      '<div class="order">'+
+        '<div><span>本期要交</span><b>'+o.d+'</b></div>'+
+        '<div><span>手上</span><b>'+o.s+'</b></div>'+
+        '<div class="hi"><span>缺口</span><b>'+o.gap+'</b></div>'+
+        '<div><span>期限</span><b>'+o.due+'</b></div>'+
+      '</div>'+
+      '<button class="primary" id="beginRound">开始处理这三件事</button>'
+    );
+    bind("#beginRound", function(){ renderQuestion(); });
+  }
+
+  function renderQuestion(){
+    var r = rounds[state.round];
+    var q = r.questions[state.q];
+    var opts = typeof q.options === "function" ? q.options(state) : q.options;
+    var html = '<div class="progress">第 '+(state.q+1)+' / 3 件事</div>'+
+      '<div class="card">'+
+        '<div class="scene">'+q.scene+'</div>'+
+        '<p class="speech">'+q.text+'</p>'+
+        '<div class="options">';
+    for(var i=0;i<opts.length;i++){
+      html += '<button class="opt" data-i="'+i+'"><span class="key">'+String.fromCharCode(65+i)+'</span><span>'+opts[i].label+'</span></button>';
+    }
+    html += '</div></div>';
+    shell(html);
+    var btns = document.querySelectorAll(".opt");
+    for(var j=0;j<btns.length;j++){
+      (function(idx){
+        btns[idx].addEventListener("click", function(){
+          var opt = opts[idx];
+          var parts = applyOption(opt);
+          renderResult(q, opt, parts);
+        });
+      })(j);
+    }
+  }
+
+  function renderResult(q, opt, parts){
+    var deltaLine = parts.length ? parts.join(" · ") : "这一项不直接改指数";
+    shell(''+
+      '<div class="progress">第 '+(state.q+1)+' / 3 件事</div>'+
+      '<div class="card">'+
+        '<div class="scene">'+q.scene+'</div>'+
+        '<p class="speech">'+opt.result+'</p>'+
+        '<div class="deltas">'+deltaLine+'</div>'+
+        '<button class="primary" id="next">继续</button>'+
+      '</div>'
+    );
+    bind("#next", function(){
+      state.q++;
+      if(state.q < 3){ renderQuestion(); }
+      else { renderSettlement(); }
+    });
+  }
+
+  function renderSettlement(){
+    var r = rounds[state.round];
+    var out = r.settle(state);
+    var isFinal = state.round === 7;
+    var e = energyDelta(out.ontime, out.demand, isFinal);
+    state.energy = clamp(state.energy + e);
+    state.ledger.push({
+      round: state.round+1, demand: out.demand, ontime: out.ontime,
+      late: out.late, short: out.short,
+      domestic: out.domestic, exportTons: out.exportTons,
+      reason: out.reason
+    });
+
+    var missClass = out.short>0 ? "miss" : "ok";
+    var eClass = e>0 ? "up" : e<0 ? "down" : "";
+    shell(''+
+      '<div class="card settle">'+
+        '<h2>本期结账 · 第 '+(state.round+1)+' 回合</h2>'+
+        '<div class="ledger">'+
+          '<div><span>要交</span><b>'+out.demand+'</b></div>'+
+          '<div><span>按时</span><b>'+out.ontime+'</b></div>'+
+          '<div><span>迟到</span><b>'+out.late+'</b></div>'+
+          '<div class="'+missClass+'"><span>欠交</span><b>'+out.short+'</b></div>'+
+        '</div>'+
+        '<div class="energy-change '+eClass+'">能源安全 '+signed(e)+'</div>'+
+        '<p class="reason">'+out.reason+'</p>'+
+        (out.extra ? '<p class="extra">'+out.extra+'</p>' : '')+
+        (state.spend>0 ? '<p class="extra">本期支出 '+state.spend+' 点。</p>' : '')+
+        '<button class="primary" id="nextRound">'+(isFinal?'看看这八本账':'进入下一回合')+'</button>'+
+      '</div>'
+    );
+    bind("#nextRound", function(){
+      if(isFinal){ renderEnding(); }
+      else { state.round++; renderRoundIntro(); }
+    });
+  }
+
+  function verdict(v){
+    if(v>=55) return {text:"明显改善", cls:""};
+    if(v>=50) return {text:"保持或略有改善", cls:"flat"};
+    return {text:"较开局下降", cls:"down"};
+  }
+
+  function buildChain(){
+    var s = state;
+    var lines = [];
+    if(s.suppliers){ lines.push("第 5 回合多接了两家供货商，这次急补时每 10 吨少付 2 点，缺口也才补得满。"); }
+    else if(s.backup){ lines.push("第 4 回合留下的备用供货商，这次急补时每 10 吨少付 1 点。"); }
+    if(s.warehouse){ lines.push("第 4 回合建的海外油库，这次出口没有再付租库费。"); }
+    if(s.jv){ lines.push("第 4 回合建的合资销售渠道，这次出口每 10 吨多回了 2 点。"); }
+    if(s.line){ lines.push("第 7 回合上的新线，让本周期初多出 10 吨柴油。"); }
+    if(!lines.length){
+      var worst = state.ledger[0];
+      for(var i=1;i<state.ledger.length;i++){
+        if(state.ledger[i].short > worst.short || (state.ledger[i].short===worst.short && state.ledger[i].ontime/worst.demand < worst.ontime/worst.demand)) worst = state.ledger[i];
+      }
+      lines.push("八期里最紧的一回是第 "+worst.round+" 回合：要 "+worst.demand+" 吨，只按时送到 "+worst.ontime+" 吨。");
+    }
+    return lines.slice(0,2).join(" ");
+  }
+
+  function renderEnding(){
+    var final = state.ledger[7];
+    var rows = "";
+    for(var i=0;i<state.ledger.length;i++){
+      var l = state.ledger[i];
+      rows += '<tr><td>第 '+l.round+' 回合</td><td>'+l.demand+'</td><td>'+l.ontime+'</td><td>'+l.late+'</td><td class="'+(l.short>0?'miss':'ok')+'">'+l.short+'</td></tr>';
+    }
+    var dims = [
+      {k:"energy", name:"能源安全", v:state.energy},
+      {k:"econ", name:"经济高效", v:state.econ},
+      {k:"env", name:"环境友好", v:state.env},
+      {k:"safety", name:"设施安全", v:state.safety}
+    ];
+    var vhtml = "";
+    for(var j=0;j<dims.length;j++){
+      var d = dims[j].v, vd = verdict(d), diff = d-50;
+      vhtml += '<div class="v"><span>'+dims[j].name+'</span><b>'+d+'</b><em class="'+vd.cls+'">'+vd.text+'（'+signed(diff)+'）</em></div>';
+    }
+    var exportTons = final.exportTons != null ? final.exportTons : 0;
+    var domestic = final.domestic != null ? final.domestic : 0;
+
+    shell(''+
+      '<div class="hero" style="padding-top:14px">'+
+        '<div class="kicker">八 本 账</div>'+
+        '<h1 style="font-size:26px">最后一关，按时送到了多少</h1>'+
+        '<p>国内按时 <b style="color:var(--amber2)">'+domestic+'</b> 吨，海外按时 <b style="color:var(--amber2)">'+exportTons+'</b> 吨。</p>'+
+      '</div>'+
+      '<div class="card">'+
+        '<div class="scene">交付账本</div>'+
+        '<table><thead><tr><th>回合</th><th>要交</th><th>按时</th><th>迟到</th><th>欠交</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+        '<p class="foot">这张表就是“能源安全”的证据：不是感觉稳，而是每一期谁按时拿到了油。</p>'+
+      '</div>'+
+      '<div class="card">'+
+        '<div class="scene">四项指数</div>'+
+        '<div class="verdict">'+vhtml+'</div>'+
+        '<p class="foot">55 及以上明显改善；50–54 保持或略有改善；低于 50 较开局下降。四项不合并成一个总分。</p>'+
+      '</div>'+
+      '<div class="card">'+
+        '<div class="scene">这一局真正起作用的一条线</div>'+
+        '<p class="chain">'+buildChain()+'</p>'+
+      '</div>'+
+      '<div class="card">'+
+        '<div class="scene">从公司回到新闻</div>'+
+        '<p class="chain">同一条航线、同一轮涨价，会同时影响许多国家。G20 让买油、卖油和依赖运输的经济体在同一张桌上交换信息、商量对策：<b>匹兹堡</b>把减少低效补贴和保护困难群体放在一起讨论；<b>2020 年</b>能源部长开紧急会议并成立跟踪小组；<b>新德里</b>把多货源、多路线写进共同声明；<b>2026 年</b>安全通航和应急准备进入议程。你在游戏里做的采购、储存、改造和排产，就是这些共同方向落到一家公司身上的样子。</p>'+
+      '</div>'+
+      '<button class="primary replay" id="again">再玩一次</button>'+
+      '<p class="foot">Demo 说明：资金按回合显示支出，不设硬预算；史实链接与完整审核定位见《能源航线-八回合内容策划-审阅稿》。</p>'
+    );
+    bind("#again", function(){ start(); });
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
