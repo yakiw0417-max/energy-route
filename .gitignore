@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+~$*
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+_build/
+node_modules/
+.venv/
