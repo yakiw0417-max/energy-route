@@ -1,0 +1,76 @@
+{
+  "shared_date": "2026-12-12",
+  "source_date": "2026-12-10",
+  "files": [
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/standalone/energy-route-eight-rounds.html",
+      "bytes": 5958912,
+      "sha256": "7d7ddf7aa7f1e68840a4b22a75a91fa97c660223b64a50631c744712d603c675"
+    },
+    {
+      "path": "06-测试与交付/2026-12-10-eight-rounds/energy-route-cloudflare-v2.zip",
+      "bytes": 4450046,
+      "sha256": "9ab64f6cfee9ef75966b7142d3220198f509febfbf5a7ae85322e129ba8b96de"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/index.html",
+      "bytes": 912,
+      "sha256": "bab2c4737e0faca275d7952bbbe0aacb1ce8ce95654e416f14c85b3f25913526"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/game.js",
+      "bytes": 42490,
+      "sha256": "f31735ca33d3ce67312f914b87fd883dbdd7c007928750f10782b2f5699b150d"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/style.css",
+      "bytes": 5155,
+      "sha256": "32d476022aefc1429a649eb2cdf8a4cfb843263b1e2b428db9dcb1c65d62605e"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/images/berth.jpg",
+      "bytes": 551988,
+      "sha256": "d8b42e82d6a5ad1bbc35c4b97c29b46258e6180ce9e3fad9021e727fcbee4685"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/images/canal.jpg",
+      "bytes": 512653,
+      "sha256": "f9cb2a82a1530045f1a7ac1589eed2abb11294810e34a1149a447134edfea229"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/images/loading.jpg",
+      "bytes": 500523,
+      "sha256": "0ed42708095e33c07b93b90f5a433d68c82b3d143c4bb05a2b945d5fc8fb4ed6"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/images/port.jpg",
+      "bytes": 555553,
+      "sha256": "66c79aced711a4b415f4deb40b1b5eb79fbb23dba03d943e9b4f1d513a44bcc9"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/images/redSea.jpg",
+      "bytes": 383861,
+      "sha256": "ec4332d60a00cb269ab32b401e97e7bb8cc59e482ec84c9d56a9103cf73708bd"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/images/sea.jpg",
+      "bytes": 417849,
+      "sha256": "fd62b53c4450fa2f49422b8b7d1def7adcba64883dbdc83fe07e9f7469d394b6"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/images/splash.jpg",
+      "bytes": 616884,
+      "sha256": "1f39cae9e869669ef04c696529f19ba052bafa086122a0c34190045fec722a97"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/images/strait.jpg",
+      "bytes": 426317,
+      "sha256": "e5f2ed43ff86e1417257a9b4328e4ab2a67d2d7cf676627d20e082a4d868a55d"
+    },
+    {
+      "path": "05-游戏开发/玩法Demo/2026-12-10-eight-rounds/site/assets/images/tanks.jpg",
+      "bytes": 467189,
+      "sha256": "e076e9d924603a17647faf9cad1bf1a9e447611e4fc0d81e99e3752c8a9b6846"
+    }
+  ]
+}

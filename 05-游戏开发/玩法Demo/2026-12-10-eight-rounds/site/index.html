@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>能源航线 · 完整八回合 Demo</title>
+<link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+<main class="game" aria-label="能源航线">
+  <img class="scene splash" id="scene" src="./assets/images/splash.jpg" alt="油轮码头，《能源航线》">
+  <button class="start" id="start" aria-label="开始游戏"></button>
+  <header class="hud" id="hud" hidden aria-label="四项指标" aria-live="polite"></header>
+  <footer class="ledger" id="ledger" hidden aria-label="资金和订单" aria-live="polite"></footer>
+  <button class="sound" id="sound" type="button" aria-pressed="true" hidden>音效 开</button>
+  <dialog id="panel" aria-labelledby="heading"></dialog>
+</main>
+<script src="./assets/game.js"></script>
+</body>
+</html>
